@@ -15,6 +15,10 @@
             --success: #2ea043;
         }
 
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bg-color);
@@ -86,9 +90,9 @@
         }
 
         .shash-slot {
-            border-right: 2px dashed var(--accent-gold);
-            padding-right: 8px;
-            margin-right: 4px;
+            border-left: 2px dashed var(--accent-gold);
+            padding-left: 8px;
+            margin-left: 4px;
         }
 
         @keyframes flicker {
@@ -200,6 +204,43 @@
             font-size: 1.1rem;
             margin-top: 15px;
         }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            .container {
+                padding: 18px 14px;
+            }
+            h1 {
+                font-size: 1.45rem;
+            }
+            .subtitle {
+                font-size: 0.92rem;
+                margin-bottom: 18px;
+            }
+            .menorah-container {
+                padding: 10px 6px;
+                gap: 4px;
+                margin-bottom: 20px;
+            }
+            .candle-box {
+                width: 16px;
+                height: 28px;
+            }
+            .shash-slot {
+                padding-left: 6px;
+                margin-left: 2px;
+            }
+            .code-inputs {
+                gap: 8px;
+            }
+            .code-digit {
+                width: 46px;
+                height: 54px;
+                font-size: 1.6rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -215,9 +256,9 @@
     <div class="envelope-selector">
         <label for="env-select">בחר מעטפה:</label>
         <select id="env-select" onchange="changeEnvelope()">
-            <option value="0">מעטפה 1 (נרות 1, 2, 3)</option>
-            <option value="1">מעטפה 2 (נרות 4, 5, 6)</option>
-            <option value="2">מעטפה 3 (נרות 7, 8 ושמש)</option>
+            <option value="0">מעטפה 1 (שאלות 1–4)</option>
+            <option value="1">מעטפה 2 (שאלות 5–8)</option>
+            <option value="2">מעטפה 3 (שאלות 9–12)</option>
         </select>
     </div>
 
@@ -238,11 +279,11 @@
 </div>
 
 <script>
-    // הקודים המדויקים מוסתרים מהמשתמש ומוגדרים בקוד התוכנה בלבד
+    // הקודים המדויקים לפי chanukah-12-questions-teacher-answers-with-codes.docx (12 שאלות, 4 ספרות למעטפה)
     const envelopes = [
-        { id: 1, name: "מעטפה 1", candles: [1, 2, 3], code: ["8", "4", "3"] }, 
-        { id: 2, name: "מעטפה 2", candles: [4, 5, 6], code: ["4", "6", "3"] }, 
-        { id: 3, name: "מעטפה 3", candles: [7, 8, 'שמש'], code: ["0", "5", "6"] } 
+        { id: 1, name: "מעטפה 1", questions: [1, 2, 3, 4], candles: [1, 2, 3], code: ["8", "4", "3", "4"] },
+        { id: 2, name: "מעטפה 2", questions: [5, 6, 7, 8], candles: [4, 5, 6], code: ["4", "6", "3", "0"] },
+        { id: 3, name: "מעטפה 3", questions: [9, 10, 11, 12], candles: [7, 8, 'שמש'], code: ["0", "4", "6", "2"] }
     ];
 
     let failedAttempts = {}; 
@@ -280,15 +321,34 @@
         const container = document.getElementById('inputs-container');
         container.innerHTML = '';
 
-        // יצירת 3 שדות קלט משמאל לימין לפי תוויות הנרות במעטפה
-        for (let i = 0; i < 3; i++) {
-            const labelName = currentEnv.candles[i] === 'שמש' ? 'שמש' : `נר ${currentEnv.candles[i]}`;
+        // יצירת 4 שדות קלט משמאל לימין לפי מספרי השאלות במעטפה
+        for (let i = 0; i < 4; i++) {
+            const qNum = currentEnv.questions[i];
+            const labelName = `שאלה ${qNum}`;
             container.innerHTML += `
                 <div style="display:flex; flex-direction:column; align-items:center;">
                     <span style="font-size:0.85rem; margin-bottom:4px; color:#d1b899;">${labelName}</span>
-                    <input type="text" maxlength="1" class="code-digit" id="digit${i+1}">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="${labelName}" class="code-digit" id="digit${i+1}">
                 </div>
             `;
+        }
+
+        for (let i = 0; i < 4; i++) {
+            const input = document.getElementById(`digit${i+1}`);
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/\D/g, '').slice(0, 1);
+                if (input.value.length === 1 && i < 3) {
+                    document.getElementById(`digit${i+2}`).focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && input.value === '' && i > 0) {
+                    document.getElementById(`digit${i}`).focus();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    validateCode();
+                }
+            });
         }
     }
 
@@ -307,7 +367,8 @@
         const d1 = document.getElementById('digit1').value.trim();
         const d2 = document.getElementById('digit2').value.trim();
         const d3 = document.getElementById('digit3').value.trim();
-        const userCode = [d1, d2, d3];
+        const d4 = document.getElementById('digit4').value.trim();
+        const userCode = [d1, d2, d3, d4];
 
         const feedbackBox = document.getElementById('feedback');
         const kappaBtn = document.getElementById('kappa-action-btn');
@@ -326,8 +387,8 @@
         let incorrectDetails = [];
         let allCorrect = true;
 
-        for (let i = 0; i < 3; i++) {
-            const targetName = currentEnv.candles[i] === 'שמש' ? 'השמש' : `נר ${currentEnv.candles[i]}`;
+        for (let i = 0; i < 4; i++) {
+            const targetName = `שאלה ${currentEnv.questions[i]}`;
             if (userCode[i] !== "") {
                 if (userCode[i] !== currentEnv.code[i]) {
                     incorrectDetails.push(`• הערך עבור ${targetName} ("${userCode[i]}") אינו תקין.`);
@@ -345,8 +406,7 @@
             feedbackBox.innerHTML = `🎉 כל הכבוד! הקוד של ${currentEnv.name} מדויק והנרות המתאימים נדלקו בהצלחה!`;
 
             // הדלקת הנרות במנורה
-            for (let i = 0; i < 3; i++) {
-                const candleId = currentEnv.candles[i];
+            for (const candleId of currentEnv.candles) {
                 document.getElementById(`candle-${candleId}`).classList.add('active');
             }
         } else {
