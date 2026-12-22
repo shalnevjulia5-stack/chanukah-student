@@ -299,6 +299,62 @@
             opacity: 0.88;
         }
 
+        .q-check-btn {
+            appearance: none;
+            min-width: 58px;
+            min-height: 34px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-gold);
+            background: rgba(212, 175, 55, 0.14);
+            color: var(--accent-gold);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .q-check-btn:hover:not(:disabled) {
+            background: rgba(212, 175, 55, 0.26);
+        }
+
+        .q-check-btn:focus-visible {
+            outline: 2px solid var(--accent-glow);
+            outline-offset: 2px;
+        }
+
+        .q-check-btn.is-correct {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: #8aff9b;
+            cursor: default;
+        }
+
+        .q-check-btn:disabled:not(.is-correct) {
+            border-color: #5a4d3f;
+            background: #2b221a;
+            color: #9e9080;
+            cursor: not-allowed;
+        }
+
+        .q-status {
+            margin-top: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            line-height: 1.35;
+            overflow-wrap: break-word;
+        }
+
+        .q-status.is-correct {
+            color: #8aff9b;
+        }
+
+        .q-status.is-wrong {
+            color: #ffb3b3;
+        }
+
         /* Collapsible Question Details */
         .question-details {
             margin-top: 10px;
@@ -493,6 +549,11 @@
                 height: 48px;
                 font-size: 1.45rem;
             }
+            .q-check-btn {
+                min-width: 54px;
+                padding: 4px 6px;
+                font-size: 0.74rem;
+            }
         }
     </style>
 </head>
@@ -653,6 +714,7 @@
     const envState = ENVELOPES.map(() => ({
         values: ['', '', '', ''],
         statuses: ['', '', '', ''], // '', 'correct', 'wrong'
+        questionMsgs: ['', '', '', ''],
         solved: false,
         failedAttempts: 0,
         lockoutRemaining: 0,
@@ -750,39 +812,76 @@
             input.maxLength = 1;
             input.autocomplete = 'off';
             input.setAttribute('aria-label', `ספרת תשובה עבור שאלה ${q.num}`);
+            const isQCorrect = st.statuses[qIdx] === 'correct';
             input.value = st.values[qIdx];
-            if (st.solved) {
+            if (st.solved || isQCorrect) {
                 input.readOnly = true;
             }
             if (st.lockoutRemaining > 0) {
                 input.disabled = true;
             }
 
+            const statusEl = document.createElement('div');
+            statusEl.className = 'q-status' + (status === 'correct' ? ' is-correct' : status === 'wrong' ? ' is-wrong' : '');
+            statusEl.id = `q-status-${qIdx}`;
+            statusEl.textContent = st.questionMsgs[qIdx];
+            statusEl.style.display = st.questionMsgs[qIdx] ? 'block' : 'none';
+
             input.addEventListener('input', () => {
-                if (st.solved || st.lockoutRemaining > 0) return;
+                if (st.solved || st.statuses[qIdx] === 'correct' || st.lockoutRemaining > 0) return;
                 const cleaned = input.value.replace(/\D/g, '').slice(0, 1);
                 input.value = cleaned;
                 st.values[qIdx] = cleaned;
                 st.statuses[qIdx] = '';
+                st.questionMsgs[qIdx] = '';
                 card.classList.remove('is-correct', 'is-wrong');
-                if (cleaned.length === 1 && qIdx < 3) {
-                    const nextEl = document.getElementById(`digit-${qIdx + 1}`);
-                    if (nextEl) nextEl.focus();
+                statusEl.textContent = '';
+                statusEl.style.display = 'none';
+                statusEl.className = 'q-status';
+                if (cleaned.length === 1) {
+                    for (let k = qIdx + 1; k < 4; k++) {
+                        if (st.statuses[k] !== 'correct') {
+                            const nextEl = document.getElementById(`digit-${k}`);
+                            if (nextEl) nextEl.focus();
+                            break;
+                        }
+                    }
                 }
             });
 
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Backspace' && input.value === '' && qIdx > 0) {
-                    const prevEl = document.getElementById(`digit-${qIdx - 1}`);
-                    if (prevEl) prevEl.focus();
+                    for (let k = qIdx - 1; k >= 0; k--) {
+                        if (st.statuses[k] !== 'correct') {
+                            const prevEl = document.getElementById(`digit-${k}`);
+                            if (prevEl) prevEl.focus();
+                            break;
+                        }
+                    }
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
                     validateCode();
                 }
             });
 
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.className = 'q-check-btn' + (isQCorrect ? ' is-correct' : '');
+            checkBtn.setAttribute('aria-label', `בדוק שאלה ${q.num}`);
+            if (isQCorrect) {
+                checkBtn.textContent = 'נכון ✓';
+                checkBtn.disabled = true;
+            } else {
+                checkBtn.textContent = 'בדוק';
+                if (st.lockoutRemaining > 0 || st.solved) {
+                    checkBtn.disabled = true;
+                }
+            }
+            checkBtn.addEventListener('click', () => checkSingleQuestion(qIdx));
+
             inputWrap.appendChild(inputLabel);
             inputWrap.appendChild(input);
+            inputWrap.appendChild(checkBtn);
 
             topRow.appendChild(info);
             topRow.appendChild(inputWrap);
@@ -801,6 +900,7 @@
             details.appendChild(body);
 
             card.appendChild(topRow);
+            card.appendChild(statusEl);
             card.appendChild(details);
             listEl.appendChild(card);
         });
@@ -853,6 +953,64 @@
         renderActiveEnvelope();
     }
 
+    function checkSingleQuestion(qIdx) {
+        const env = ENVELOPES[activeEnvIndex];
+        const st = envState[activeEnvIndex];
+        const q = env.questions[qIdx];
+
+        if (st.solved || st.statuses[qIdx] === 'correct' || st.lockoutRemaining > 0) return;
+
+        const el = document.getElementById(`digit-${qIdx}`);
+        const val = el ? el.value.replace(/\D/g, '').slice(0, 1) : '';
+        st.values[qIdx] = val;
+
+        if (val === '') {
+            st.statuses[qIdx] = 'wrong';
+            st.questionMsgs[qIdx] = 'נא להזין ספרה.';
+            renderActiveEnvelope();
+            return;
+        }
+
+        if (val === q.digit) {
+            st.statuses[qIdx] = 'correct';
+            st.questionMsgs[qIdx] = 'תשובה נכונה!';
+
+            const solvedCount = st.statuses.filter((s) => s === 'correct').length;
+            if (solvedCount === 4) {
+                const codeStr = env.questions.map((item) => item.digit).join('');
+                st.solved = true;
+                st.failedAttempts = 0;
+                st.showKappaBtn = false;
+                st.showKappaHelp = false;
+                st.feedbackType = 'success-box';
+                st.feedbackHtml = `כל הכבוד! כל 4 התשובות של ${env.name} נכונות. הקוד שלכם הוא <bdi dir="ltr"><strong>${codeStr}</strong></bdi>.`;
+                renderTabs();
+                renderActiveEnvelope();
+                return;
+            }
+
+            st.feedbackType = 'info-box';
+            st.feedbackHtml = `שאלה ${q.num} אומתה בהצלחה (${solvedCount}/4 במעטפה זו).`;
+            renderActiveEnvelope();
+            return;
+        }
+
+        st.statuses[qIdx] = 'wrong';
+        st.questionMsgs[qIdx] = `הספרה "${val}" אינה מתאימה. נסו שוב.`;
+        st.failedAttempts += 1;
+
+        if (st.failedAttempts >= MAX_ATTEMPTS) {
+            startLockout(activeEnvIndex);
+            return;
+        }
+
+        const remaining = MAX_ATTEMPTS - st.failedAttempts;
+        st.feedbackType = 'error-box';
+        st.feedbackHtml = `שאלה ${q.num}: הספרה "${val}" אינה מתאימה. נותרו ${remaining} ניסיונות לפני נעילה זמנית. צריכים רמז? אפשר לקרוא לקאפה.`;
+        st.showKappaBtn = true;
+        renderActiveEnvelope();
+    }
+
     function validateCode() {
         const env = ENVELOPES[activeEnvIndex];
         const st = envState[activeEnvIndex];
@@ -861,6 +1019,7 @@
 
         // Read current DOM values
         env.questions.forEach((_, qIdx) => {
+            if (st.statuses[qIdx] === 'correct') return;
             const el = document.getElementById(`digit-${qIdx}`);
             if (el) {
                 st.values[qIdx] = el.value.replace(/\D/g, '').slice(0, 1);
@@ -881,17 +1040,24 @@
         let allCorrect = true;
 
         env.questions.forEach((q, qIdx) => {
+            if (st.statuses[qIdx] === 'correct') {
+                st.questionMsgs[qIdx] = 'תשובה נכונה!';
+                return;
+            }
             const val = st.values[qIdx];
             if (val === '') {
                 st.statuses[qIdx] = 'wrong';
+                st.questionMsgs[qIdx] = 'נא להזין ספרה.';
                 errors.push(`שאלה ${q.num}: לא הוזנה ספרה.`);
                 allCorrect = false;
             } else if (val !== q.digit) {
                 st.statuses[qIdx] = 'wrong';
+                st.questionMsgs[qIdx] = `הספרה "${val}" אינה מתאימה. נסו שוב.`;
                 errors.push(`שאלה ${q.num}: הספרה "${val}" אינה מתאימה.`);
                 allCorrect = false;
             } else {
                 st.statuses[qIdx] = 'correct';
+                st.questionMsgs[qIdx] = 'תשובה נכונה!';
             }
         });
 
