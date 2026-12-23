@@ -3,402 +3,1134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>מעבדת הזמן: בדיקת מעטפות חנוכה</title>
+    <title>מעבדת הזמן: בדיקת תשובות חנוכה</title>
     <style>
         :root {
             --bg-color: #1a0f08;
             --panel-bg: #2d1a0e;
+            --card-bg: #211209;
+            --card-border: #593f22;
             --accent-gold: #d4af37;
             --accent-glow: #ffb700;
             --text-main: #f4e8c1;
-            --danger: #cf2222;
-            --success: #2ea043;
+            --text-muted: #cbb493;
+            --danger: #e05252;
+            --danger-bg: rgba(224, 82, 82, 0.16);
+            --success: #3fb950;
+            --success-bg: rgba(63, 185, 80, 0.16);
+            --info: #8bb8e8;
+            --info-bg: rgba(139, 184, 232, 0.14);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: clip;
         }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
-            margin: 0;
-            padding: 20px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            line-height: 1.5;
         }
 
         .container {
             background-color: var(--panel-bg);
-            border: 3px solid var(--accent-gold);
-            border-radius: 15px;
-            padding: 30px;
-            max-width: 650px;
+            border: 2px solid var(--accent-gold);
+            border-radius: 16px;
+            padding: 22px 18px;
+            max-width: 640px;
             width: 100%;
-            box-shadow: 0 0 25px rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 28px rgba(212, 175, 55, 0.22);
+        }
+
+        header {
             text-align: center;
+            margin-bottom: 18px;
         }
 
         h1 {
             color: var(--accent-gold);
-            margin-bottom: 10px;
-            font-size: 1.8rem;
+            margin: 0 0 6px;
+            font-size: 1.55rem;
+            line-height: 1.25;
         }
 
         .subtitle {
-            font-size: 1rem;
-            margin-bottom: 25px;
-            color: #d1b899;
+            font-size: 0.94rem;
+            margin: 0;
+            color: var(--text-muted);
         }
 
-        /* Menorah display - Left to Right */
-        .menorah-container {
-            display: flex;
-            justify-content: center;
-            flex-direction: row-reverse; /* משמאל לימין */
-            gap: 6px;
-            margin-bottom: 30px;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 15px;
+        /* 3-Envelope Selector Tabs */
+        .envelope-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .env-tab {
+            appearance: none;
+            background: #170d06;
+            color: var(--text-main);
+            border: 1.5px solid var(--card-border);
             border-radius: 10px;
-            border: 1px solid #4a3520;
-        }
-
-        .candle-slot {
+            padding: 10px 6px;
+            min-height: 52px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
             display: flex;
             flex-direction: column;
             align-items: center;
-            font-size: 0.8rem;
-        }
-
-        .flame {
-            width: 14px;
-            height: 22px;
-            background: #444;
-            border-radius: 50% 50% 20% 20%;
-            margin-bottom: 5px;
-            transition: all 0.5s ease;
-        }
-
-        .candle-slot.active .flame {
-            background: var(--accent-glow);
-            box-shadow: 0 0 12px var(--accent-glow);
-            animation: flicker 1.5s infinite alternate;
-        }
-
-        .shash-slot {
-            border-right: 2px dashed var(--accent-gold);
-            padding-right: 8px;
-            margin-right: 4px;
-        }
-
-        @keyframes flicker {
-            0% { transform: scale(1); opacity: 0.9; }
-            100% { transform: scale(1.1); opacity: 1; filter: brightness(1.2); }
-        }
-
-        .candle-box {
-            width: 20px;
-            height: 35px;
-            background: #c29b61;
-            border: 1px solid #8c6738;
-        }
-
-        .envelope-selector {
-            margin-bottom: 20px;
-        }
-
-        select {
-            background: #110804;
-            color: var(--accent-gold);
-            border: 2px solid var(--accent-gold);
-            padding: 8px 15px;
-            font-size: 1rem;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .input-group {
-            margin-bottom: 20px;
-        }
-
-        .code-inputs {
-            display: flex;
             justify-content: center;
-            flex-direction: row-reverse; /* משמאל לימין בקוד */
+            gap: 2px;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .env-tab:hover {
+            border-color: var(--accent-gold);
+            background: #24140a;
+        }
+
+        .env-tab:focus-visible {
+            outline: 2px solid var(--accent-glow);
+            outline-offset: 2px;
+        }
+
+        .env-tab.is-active {
+            background: rgba(212, 175, 55, 0.16);
+            border-color: var(--accent-gold);
+            color: var(--accent-gold);
+        }
+
+        .env-tab.is-solved {
+            border-color: var(--success);
+        }
+
+        .env-tab.is-solved .env-tab-sub {
+            color: #7ee787;
+        }
+
+        .env-tab-sub {
+            font-size: 0.76rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        /* Vault Complete Banner */
+        .complete-banner {
+            display: none;
+            background: var(--success-bg);
+            border: 1.5px solid var(--success);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .complete-banner.is-visible {
+            display: block;
+        }
+
+        .complete-banner-title {
+            font-weight: 700;
+            color: #8aff9b;
+            font-size: 1.02rem;
+            margin-bottom: 6px;
+        }
+
+        .complete-code {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 6px 14px;
+            background: #102414;
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #c2ffd0;
+            direction: ltr;
+        }
+
+        /* Envelope Header Strip */
+        .env-heading-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .env-heading {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--accent-gold);
+        }
+
+        .env-code-pill {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #8aff9b;
+            background: var(--success-bg);
+            border: 1px solid var(--success);
+            border-radius: 999px;
+            padding: 3px 10px;
+        }
+
+        /* 4 Question Cards */
+        .questions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .question-card.is-correct {
+            border-color: var(--success);
+            background: rgba(63, 185, 80, 0.08);
+        }
+
+        .question-card.is-wrong {
+            border-color: var(--danger);
+            background: rgba(224, 82, 82, 0.08);
+        }
+
+        .q-top-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
             gap: 12px;
-            margin-bottom: 15px;
+        }
+
+        .q-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .q-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0 0 4px;
+            overflow-wrap: break-word;
+        }
+
+        .q-hint {
+            font-size: 0.86rem;
+            color: var(--accent-gold);
+            margin: 0;
+            line-height: 1.4;
+            overflow-wrap: break-word;
+        }
+
+        .q-input-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .q-input-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
         }
 
         .code-digit {
-            width: 50px;
-            height: 60px;
-            font-size: 2rem;
+            width: 48px;
+            height: 52px;
+            font-family: inherit;
+            font-size: 1.6rem;
+            font-weight: 700;
             text-align: center;
-            background: #110804;
+            background: #120904;
             color: var(--accent-gold);
             border: 2px solid var(--accent-gold);
-            border-radius: 8px;
+            border-radius: 9px;
+            direction: ltr;
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
         }
 
-        button {
-            background-color: var(--accent-gold);
-            color: #1a0f08;
-            border: none;
-            padding: 12px 30px;
-            font-size: 1.2rem;
-            font-weight: bold;
+        .code-digit:focus {
+            outline: none;
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 0 3px rgba(255, 183, 0, 0.22);
+        }
+
+        .question-card.is-correct .code-digit {
+            border-color: var(--success);
+            color: #8aff9b;
+            background: #102414;
+        }
+
+        .question-card.is-wrong .code-digit {
+            border-color: var(--danger);
+            color: #ffaaaa;
+        }
+
+        .code-digit:disabled,
+        .code-digit[readonly] {
+            opacity: 0.88;
+        }
+
+        .q-check-btn {
+            appearance: none;
+            min-width: 58px;
+            min-height: 34px;
+            padding: 4px 8px;
             border-radius: 8px;
+            border: 1px solid var(--accent-gold);
+            background: rgba(212, 175, 55, 0.14);
+            color: var(--accent-gold);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: background 0.3s;
+            white-space: nowrap;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
         }
 
-        button:hover {
-            background-color: var(--accent-glow);
+        .q-check-btn:hover:not(:disabled) {
+            background: rgba(212, 175, 55, 0.26);
         }
 
-        button:disabled {
-            background-color: #555;
-            color: #888;
+        .q-check-btn:focus-visible {
+            outline: 2px solid var(--accent-glow);
+            outline-offset: 2px;
+        }
+
+        .q-check-btn.is-correct {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: #8aff9b;
+            cursor: default;
+        }
+
+        .q-check-btn:disabled:not(.is-correct) {
+            border-color: #5a4d3f;
+            background: #2b221a;
+            color: #9e9080;
             cursor: not-allowed;
         }
 
-        #feedback {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 1.1rem;
-            display: none;
-            text-align: right;
+        .q-status {
+            margin-top: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            line-height: 1.35;
+            overflow-wrap: break-word;
         }
 
-        .error-box {
-            background-color: rgba(207, 34, 34, 0.2);
-            border: 1px solid var(--danger);
-            color: #ff9f9f;
-        }
-
-        .success-box {
-            background-color: rgba(46, 160, 67, 0.2);
-            border: 1px solid var(--success);
+        .q-status.is-correct {
             color: #8aff9b;
         }
 
-        .kappa-btn {
-            background-color: #8957e5;
-            color: white;
+        .q-status.is-wrong {
+            color: #ffb3b3;
+        }
+
+        /* Collapsible Question Details */
+        .question-details {
             margin-top: 10px;
+            border-top: 1px dashed rgba(212, 175, 55, 0.28);
+            padding-top: 8px;
+        }
+
+        .question-details summary {
+            cursor: pointer;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            list-style: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+
+        .question-details summary::-webkit-details-marker {
             display: none;
         }
-        
+
+        .question-details summary::before {
+            content: '◀';
+            font-size: 0.65rem;
+            color: var(--accent-gold);
+            transition: transform 0.18s ease;
+        }
+
+        .question-details[open] summary::before {
+            transform: rotate(-90deg);
+        }
+
+        .question-details summary:hover {
+            color: var(--text-main);
+        }
+
+        .question-body {
+            margin: 8px 0 0;
+            padding: 10px 12px;
+            background: #160c05;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            line-height: 1.55;
+            overflow-wrap: break-word;
+        }
+
+        /* Actions */
+        .submit-btn {
+            width: 100%;
+            min-height: 48px;
+            background-color: var(--accent-gold);
+            color: #1a0f08;
+            border: none;
+            padding: 12px 20px;
+            font-family: inherit;
+            font-size: 1.08rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background-color: var(--accent-glow);
+        }
+
+        .submit-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .submit-btn:disabled {
+            background-color: #5a4d3f;
+            color: #b8a894;
+            cursor: not-allowed;
+        }
+
+        /* Feedback Boxes */
+        .feedback-box {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            display: none;
+            text-align: right;
+            line-height: 1.5;
+            overflow-wrap: break-word;
+        }
+
+        .feedback-box.is-visible {
+            display: block;
+        }
+
+        .feedback-box.error-box {
+            background-color: var(--danger-bg);
+            border: 1px solid var(--danger);
+            color: #ffb3b3;
+        }
+
+        .feedback-box.success-box {
+            background-color: var(--success-bg);
+            border: 1px solid var(--success);
+            color: #9effad;
+        }
+
+        .feedback-box.info-box {
+            background-color: var(--info-bg);
+            border: 1px solid var(--info);
+            color: #d6e9ff;
+        }
+
+        .feedback-list {
+            margin: 6px 0 8px;
+            padding-right: 18px;
+        }
+
+        .kappa-btn {
+            width: 100%;
+            min-height: 44px;
+            background-color: #5f4294;
+            color: #fff;
+            border: 1px solid #8a6cc2;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 600;
+            margin-top: 10px;
+            cursor: pointer;
+            display: none;
+            transition: background-color 0.2s;
+        }
+
+        .kappa-btn.is-visible {
+            display: block;
+        }
+
         .kappa-btn:hover {
-            background-color: #986ee2;
+            background-color: #7050a8;
         }
 
         .lockout-display {
-            color: var(--danger);
-            font-weight: bold;
-            font-size: 1.1rem;
-            margin-top: 15px;
+            color: #ff9f9f;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 16px 12px;
+                border-radius: 14px;
+            }
+            h1 {
+                font-size: 1.32rem;
+            }
+            .subtitle {
+                font-size: 0.86rem;
+            }
+            .envelope-tabs {
+                gap: 6px;
+            }
+            .env-tab {
+                padding: 8px 4px;
+                font-size: 0.88rem;
+                min-height: 48px;
+            }
+            .env-tab-sub {
+                font-size: 0.72rem;
+            }
+            .question-card {
+                padding: 10px;
+            }
+            .q-top-row {
+                gap: 8px;
+            }
+            .q-title {
+                font-size: 0.92rem;
+            }
+            .q-hint {
+                font-size: 0.82rem;
+            }
+            .code-digit {
+                width: 44px;
+                height: 48px;
+                font-size: 1.45rem;
+            }
+            .q-check-btn {
+                min-width: 54px;
+                padding: 4px 6px;
+                font-size: 0.74rem;
+            }
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>מעבדת הזמן: בדיקת מעטפות חנוכה</h1>
-    <div class="subtitle">בחרו את המעטפה והזינו את הספרות משמאל לימין</div>
+    <header>
+        <h1>מעבדת הזמן: בדיקת תשובות חנוכה</h1>
+        <p class="subtitle">בחרו מעטפה, הזינו ספרת קוד לכל אחת מ-4 השאלות ובדקו</p>
+    </header>
 
-    <!-- Menorah Status Display (9 Candles: Candles 1-8 + Shamash) -->
-    <div class="menorah-container" id="menorah"></div>
+    <!-- 3-Envelope Tabs -->
+    <nav class="envelope-tabs" id="envelope-tabs" role="tablist" aria-label="בחירת מעטפה"></nav>
 
-    <!-- Envelope Selector -->
-    <div class="envelope-selector">
-        <label for="env-select">בחר מעטפה:</label>
-        <select id="env-select" onchange="changeEnvelope()">
-            <option value="0">מעטפה 1 (נרות 1, 2, 3)</option>
-            <option value="1">מעטפה 2 (נרות 4, 5, 6)</option>
-            <option value="2">מעטפה 3 (נרות 7, 8 ושמש)</option>
-        </select>
+    <!-- All Envelopes Solved Summary -->
+    <div class="complete-banner" id="complete-banner" role="status" aria-live="polite">
+        <div class="complete-banner-title">כל שלוש המעטפות הושלמו בהצלחה!</div>
+        <div>זהו קוד המילוט המלא בן <bdi dir="ltr">12</bdi> הספרות לפריצת הכספת בכיתה:</div>
+        <div class="complete-code"><bdi dir="ltr">8434 - 4630 - 0462</bdi></div>
     </div>
 
-    <!-- Input Form -->
-    <div id="game-form">
-        <div class="input-group">
-            <div class="code-inputs" id="inputs-container">
-                <!-- יוכנס דינמית משמאל לימין בהתאם למעטפה -->
-            </div>
+    <!-- Active Envelope Panel -->
+    <main id="envelope-panel" role="tabpanel">
+        <div class="env-heading-row">
+            <h2 class="env-heading" id="env-heading"></h2>
+            <span class="env-code-pill" id="env-code-pill" style="display: none;"></span>
         </div>
-        <button id="submit-btn" onclick="validateCode()">בדוק קוד</button>
-    </div>
 
-    <!-- Feedback Area -->
-    <div id="feedback"></div>
-    <button id="kappa-action-btn" class="kappa-btn" onclick="callKappa()">קרא לקאפה האלפקה! 🦙</button>
-    <div id="lockout-display" class="lockout-display"></div>
+        <div class="questions-list" id="questions-list"></div>
+
+        <button type="button" class="submit-btn" id="submit-btn" onclick="validateCode()">בדוק תשובות למעטפה</button>
+
+        <div id="feedback" class="feedback-box" role="status" aria-live="polite"></div>
+        <button type="button" id="kappa-action-btn" class="kappa-btn" onclick="showKappaHelp()">קריאה לקאפה לעזרה</button>
+        <div id="kappa-help-box" class="feedback-box info-box" role="status" aria-live="polite">
+            קאפה האלפקה בדרך אליכם עם סביבון הרמזים (נ-ג-ה-פ). הרימו יד והמתינו למורה.
+        </div>
+        <div id="lockout-display" class="lockout-display" aria-live="polite"></div>
+    </main>
 </div>
 
 <script>
-    // הקודים המדויקים מוסתרים מהמשתמש ומוגדרים בקוד התוכנה בלבד
-    const envelopes = [
-        { id: 1, name: "מעטפה 1", candles: [1, 2, 3], code: ["8", "4", "3"] }, 
-        { id: 2, name: "מעטפה 2", candles: [4, 5, 6], code: ["4", "6", "3"] }, 
-        { id: 3, name: "מעטפה 3", candles: [7, 8, 'שמש'], code: ["0", "5", "6"] } 
+    // מקור הקודים: chanukah-12-questions-teacher-answers-with-codes.docx
+    // מקור ניסוח השאלות: lesson_plan_chanukah_12_questions.docx
+    const ENVELOPES = [
+        {
+            id: 1,
+            name: 'מעטפה 1',
+            range: 'שאלות 1–4',
+            questions: [
+                {
+                    num: 1,
+                    title: 'סכום הסופגניות במעבדה',
+                    hint: 'מה להזין: ספרת האחדות של סך הסופגניות.',
+                    text: 'במהלך שמונת ימי חג החנוכה חילקו במעבדת המחקר סופגניות חמות לצוותים לפי סדרה חשבונית: ביום הראשון חולקו 7 סופגניות, ביום השני 11, ביום השלישי 15, וכך הלאה בהפרש קבוע עד שביום השמיני חולקו 35 סופגניות. כמה סופגניות חולקו בסך הכל בכל שמונת הימים?',
+                    digit: '8'
+                },
+                {
+                    num: 2,
+                    title: 'הספרה 5 בספר המתנה',
+                    hint: 'מה להזין: ספרת העשרות של התשובה.',
+                    text: 'באחד מימי חופשת החנוכה קיבלה עירית במתנה ספר מתמטיקה עתיק בן 206 עמודים בדיוק. עירית החליטה לבדוק כמה פעמים מופיעה הספרה 5 בכל מספרי העמודים של הספר (מעמוד 1 ועד עמוד 206 כולל). כמה פעמים מופיעה הספרה 5 בספר כולו?',
+                    digit: '4'
+                },
+                {
+                    num: 3,
+                    title: 'חידת הסביבונים במעבדה',
+                    hint: 'מה להזין: מספר האותיות בצבע הסביבון שקיבל פאיצ׳יק.',
+                    text: 'ארבע הדמויות במעבדה (פאיצ׳יק, דלתא, למדא וקאפה) קיבלו 4 סביבונים בצבעים שונים: זהב, כסף, כחול ואדום. הרמזים: 1. דלתא וקאפה לא קיבלו זהב ולא קיבלו אדום. 2. דלתא לא קיבלה כסף. 3. למדא לא קיבלה זהב. מי קיבל את הסביבון מזהב?',
+                    digit: '3'
+                },
+                {
+                    num: 4,
+                    title: 'חבילות הנרות של אפרת',
+                    hint: 'מה להזין: מספר החבילות שאפרת חייבת לקנות (או מספר הנרות המיותרים).',
+                    text: 'בכל ערב של חנוכה מדליקים נרות כמספר היום ועוד נר שמש אחד. אפרת קונה לחג חבילות שבהן 12 נרות בכל חבילה. כמה חבילות היא חייבת לקנות כדי שיספיקו לכל 8 ימי החג, וכמה נרות יישארו מיותרים בסוף החג?',
+                    digit: '4'
+                }
+            ]
+        },
+        {
+            id: 2,
+            name: 'מעטפה 2',
+            range: 'שאלות 5–8',
+            questions: [
+                {
+                    num: 5,
+                    title: 'שלושה אחים באי המוזר',
+                    hint: 'מה להזין: מספר האותיות בשם התפקיד של האח היושב באמצע.',
+                    text: 'שלושה אחים מתושבי האי המוזר (בו מלך תמיד אומר אמת, נסיך תמיד משקר, וג׳וקר לפעמים אומר אמת ולפעמים משקר) יושבים בשורה. ידוע שאחד הוא מלך, אחד נסיך ואחד ג׳וקר. שאלתי את היושב משמאל: "מי יושב באמצע?" והוא ענה: "המלך". שאלתי את היושב באמצע: "מי אתה?" והוא ענה: "הג׳וקר". שאלתי את היושב מימין: "מי יושב באמצע?" והוא ענה: "הנסיך". זהו את שלושת האחים.',
+                    digit: '4'
+                },
+                {
+                    num: 6,
+                    title: 'שעוני החול של אפרת',
+                    hint: 'מה להזין: משך הזמן שנמדד בדקות.',
+                    text: 'במסיבת החנוכה הכריזה אפרת על תחרות טיגון לביבות, שבה יש למדוד בדיוק 6 דקות. השעון הדיגיטלי כבה, ולרשותה נותרו רק שני שעוני חול: שעון של 4 דקות ושעון של 7 דקות. כיצד תמדוד 6 דקות מדויקות בעזרתם בלבד?',
+                    digit: '6'
+                },
+                {
+                    num: 7,
+                    title: 'פך השמן המסתורי',
+                    hint: 'מה להזין: ספרת האחדות של המספר שמצאתם.',
+                    text: 'על פך שמן עתיק חרות מספר ראשוני דו-ספרתי המקיים שלושה תנאים: 1. סכום שתי ספרותיו הוא מספר ראשוני הקטן מ-10. 2. הוספת 8 (ימי החג) מניבה מספר ראשוני. 3. חיסור 4 (אותיות הסביבון) מניב מספר ראשוני. מהו המספר?',
+                    digit: '3'
+                },
+                {
+                    num: 8,
+                    title: 'ארנק הקסם של מעוז',
+                    hint: 'מה להזין: ספרת האחדות של הסכום שהיה ביום הראשון.',
+                    text: 'מעוז קיבל מסבא ארנק מיוחד: כל סכום דמי חנוכה שמכניסים לתוכו מוכפל למחרת פי 2 ומתווסף לו שקל אחד, וכך בכל יום נוסף. לאחר שלושה ימים (בבוקר היום הרביעי) מצא מעוז בארנק 87 ש״ח. כמה שקלים היו בארנק ביום הראשון?',
+                    digit: '0'
+                }
+            ]
+        },
+        {
+            id: 3,
+            name: 'מעטפה 3',
+            range: 'שאלות 9–12',
+            questions: [
+                {
+                    num: 9,
+                    title: 'מפת שולחן החג של למדא',
+                    hint: 'מה להזין: ספרת האחדות של שטח המפה.',
+                    text: 'למדא הקיפודה מעצבת מפה מלבנית שהיקפה הוא בדיוק 44 ס״מ (כמספר הנרות הכולל שמדליקים בחנוכה כולל שמשים). ידוע כי אורך המפה גדול ב-2 ס״מ מרוחבה. מהו שטח מפת החג בסמ״ר?',
+                    digit: '0'
+                },
+                {
+                    num: 10,
+                    title: 'עוגת השוקולד של סבתא (צורת ר׳)',
+                    hint: 'מה להזין: מספר החלקים הזהים שמתקבלים בחלוקה.',
+                    text: 'סבתא הכינה עוגת שוקולד בתבנית מרובעת, אך ציפורים ניקרו פינה אחת ונותרה עוגה בצורת האות ר׳ (שלושה ריבועים זהים). כיצד תחלק סבתא את העוגה לארבעת נכדיה כך שכל אחד יקבל חלק זהה בצורתו ובגודלו?',
+                    digit: '4'
+                },
+                {
+                    num: 11,
+                    title: 'שרשרת הנרות המכפילה',
+                    hint: 'מה להזין: ספרת העשרות של מספר הנרות ביום השישי.',
+                    text: 'פאיצ׳יק מדליק נרות לפי חוקיות: ביום הראשון נר 1, ביום השני 3 נרות, ביום השלישי 7 נרות, וביום הרביעי 15 נרות. כמה נרות ידליק פאיצ׳יק ביום השישי לפי חוקיות זו?',
+                    digit: '6'
+                },
+                {
+                    num: 12,
+                    title: '3 כדי השמן של המכבים',
+                    hint: 'מה להזין: מספר הכד בגימטריה (א׳ = 1, ב׳ = 2, ג׳ = 3).',
+                    text: 'המכבים מצאו 3 כדי שמן סגורים (א׳, ב׳, ג׳), ורק באחד מהם שמן זית טהור. על כד א׳ נכתב: "השמן הטהור נמצא בכד זה". על כד ב׳ נכתב: "השמן הטהור לא נמצא בכד זה". על כד ג׳ נכתב: "השמן הטהור לא נמצא בכד א׳". ידוע שרק משפט אחד אמת ושניים שקר. באיזה כד נמצא השמן הטהור?',
+                    digit: '2'
+                }
+            ]
+        }
     ];
 
-    let failedAttempts = {}; 
-    let lockoutTimeRemaining = 0;
-    let lockoutInterval = null;
+    const MAX_ATTEMPTS = 10;
+    const LOCKOUT_SECONDS = 180;
 
-    function initMenorah() {
-        const menorah = document.getElementById('menorah');
-        menorah.innerHTML = '';
-        
-        // סדר משמאל לימין: נרות 1 עד 8 ואז שמש
-        for (let i = 1; i <= 8; i++) {
-            menorah.innerHTML += `
-                <div class="candle-slot" id="candle-${i}">
-                    <div class="flame"></div>
-                    <div class="candle-box"></div>
-                    <span>${i}</span>
-                </div>
-            `;
+    let activeEnvIndex = 0;
+
+    const envState = ENVELOPES.map(() => ({
+        values: ['', '', '', ''],
+        statuses: ['', '', '', ''], // '', 'correct', 'wrong'
+        questionMsgs: ['', '', '', ''],
+        solved: false,
+        failedAttempts: 0,
+        lockoutRemaining: 0,
+        lockoutTimer: null,
+        feedbackType: '',
+        feedbackHtml: '',
+        showKappaBtn: false,
+        showKappaHelp: false
+    }));
+
+    function renderTabs() {
+        const tabsEl = document.getElementById('envelope-tabs');
+        tabsEl.innerHTML = '';
+
+        ENVELOPES.forEach((env, idx) => {
+            const st = envState[idx];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'env-tab' +
+                (idx === activeEnvIndex ? ' is-active' : '') +
+                (st.solved ? ' is-solved' : '');
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', idx === activeEnvIndex ? 'true' : 'false');
+
+            const label = st.solved ? `${env.name} ✓` : env.name;
+            const sub = st.solved ? 'נפתרה' : env.range;
+
+            btn.innerHTML = `<span>${label}</span><span class="env-tab-sub">${sub}</span>`;
+            btn.addEventListener('click', () => selectEnvelope(idx));
+            tabsEl.appendChild(btn);
+        });
+
+        const allSolved = envState.every((s) => s.solved);
+        document.getElementById('complete-banner').classList.toggle('is-visible', allSolved);
+    }
+
+    function renderActiveEnvelope() {
+        const env = ENVELOPES[activeEnvIndex];
+        const st = envState[activeEnvIndex];
+
+        document.getElementById('env-heading').textContent = `${env.name} · ${env.range}`;
+
+        const pill = document.getElementById('env-code-pill');
+        if (st.solved) {
+            const codeStr = env.questions.map((q) => q.digit).join('');
+            pill.style.display = 'inline-block';
+            pill.innerHTML = `קוד מאומת: <bdi dir="ltr">${codeStr}</bdi>`;
+        } else {
+            pill.style.display = 'none';
+            pill.textContent = '';
         }
-        // שמש
-        menorah.innerHTML += `
-            <div class="candle-slot shash-slot" id="candle-שמש">
-                <div class="flame"></div>
-                <div class="candle-box" style="background:#d4af37;"></div>
-                <span>שמש</span>
-            </div>
-        `;
-        setupInputs();
+
+        const listEl = document.getElementById('questions-list');
+        listEl.innerHTML = '';
+
+        env.questions.forEach((q, qIdx) => {
+            const card = document.createElement('article');
+            const status = st.statuses[qIdx];
+            card.className = 'question-card' +
+                (status === 'correct' ? ' is-correct' : '') +
+                (status === 'wrong' ? ' is-wrong' : '');
+            card.id = `q-card-${qIdx}`;
+
+            const topRow = document.createElement('div');
+            topRow.className = 'q-top-row';
+
+            const info = document.createElement('div');
+            info.className = 'q-info';
+
+            const title = document.createElement('h3');
+            title.className = 'q-title';
+            title.textContent = `שאלה ${q.num} · ${q.title}`;
+
+            const hint = document.createElement('p');
+            hint.className = 'q-hint';
+            hint.textContent = q.hint;
+
+            info.appendChild(title);
+            info.appendChild(hint);
+
+            const inputWrap = document.createElement('div');
+            inputWrap.className = 'q-input-wrap';
+
+            const inputLabel = document.createElement('label');
+            inputLabel.className = 'q-input-label';
+            inputLabel.setAttribute('for', `digit-${qIdx}`);
+            inputLabel.textContent = 'ספרה';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = `digit-${qIdx}`;
+            input.className = 'code-digit';
+            input.inputMode = 'numeric';
+            input.pattern = '[0-9]*';
+            input.maxLength = 1;
+            input.autocomplete = 'off';
+            input.setAttribute('aria-label', `ספרת תשובה עבור שאלה ${q.num}`);
+            const isQCorrect = st.statuses[qIdx] === 'correct';
+            input.value = st.values[qIdx];
+            if (st.solved || isQCorrect) {
+                input.readOnly = true;
+            }
+            if (st.lockoutRemaining > 0) {
+                input.disabled = true;
+            }
+
+            const statusEl = document.createElement('div');
+            statusEl.className = 'q-status' + (status === 'correct' ? ' is-correct' : status === 'wrong' ? ' is-wrong' : '');
+            statusEl.id = `q-status-${qIdx}`;
+            statusEl.textContent = st.questionMsgs[qIdx];
+            statusEl.style.display = st.questionMsgs[qIdx] ? 'block' : 'none';
+
+            input.addEventListener('input', () => {
+                if (st.solved || st.statuses[qIdx] === 'correct' || st.lockoutRemaining > 0) return;
+                const cleaned = input.value.replace(/\D/g, '').slice(0, 1);
+                input.value = cleaned;
+                st.values[qIdx] = cleaned;
+                st.statuses[qIdx] = '';
+                st.questionMsgs[qIdx] = '';
+                card.classList.remove('is-correct', 'is-wrong');
+                statusEl.textContent = '';
+                statusEl.style.display = 'none';
+                statusEl.className = 'q-status';
+                if (cleaned.length === 1) {
+                    for (let k = qIdx + 1; k < 4; k++) {
+                        if (st.statuses[k] !== 'correct') {
+                            const nextEl = document.getElementById(`digit-${k}`);
+                            if (nextEl) nextEl.focus();
+                            break;
+                        }
+                    }
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && input.value === '' && qIdx > 0) {
+                    for (let k = qIdx - 1; k >= 0; k--) {
+                        if (st.statuses[k] !== 'correct') {
+                            const prevEl = document.getElementById(`digit-${k}`);
+                            if (prevEl) prevEl.focus();
+                            break;
+                        }
+                    }
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    validateCode();
+                }
+            });
+
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.className = 'q-check-btn' + (isQCorrect ? ' is-correct' : '');
+            checkBtn.setAttribute('aria-label', `בדוק שאלה ${q.num}`);
+            if (isQCorrect) {
+                checkBtn.textContent = 'נכון ✓';
+                checkBtn.disabled = true;
+            } else {
+                checkBtn.textContent = 'בדוק';
+                if (st.lockoutRemaining > 0 || st.solved) {
+                    checkBtn.disabled = true;
+                }
+            }
+            checkBtn.addEventListener('click', () => checkSingleQuestion(qIdx));
+
+            inputWrap.appendChild(inputLabel);
+            inputWrap.appendChild(input);
+            inputWrap.appendChild(checkBtn);
+
+            topRow.appendChild(info);
+            topRow.appendChild(inputWrap);
+
+            const details = document.createElement('details');
+            details.className = 'question-details';
+
+            const summary = document.createElement('summary');
+            summary.textContent = 'פירוט השאלה';
+
+            const body = document.createElement('p');
+            body.className = 'question-body';
+            body.textContent = q.text;
+
+            details.appendChild(summary);
+            details.appendChild(body);
+
+            card.appendChild(topRow);
+            card.appendChild(statusEl);
+            card.appendChild(details);
+            listEl.appendChild(card);
+        });
+
+        syncControlsAndFeedback();
     }
 
-    function setupInputs() {
-        const envIndex = document.getElementById('env-select').value;
-        const currentEnv = envelopes[envIndex];
-        const container = document.getElementById('inputs-container');
-        container.innerHTML = '';
-
-        // יצירת 3 שדות קלט משמאל לימין לפי תוויות הנרות במעטפה
-        for (let i = 0; i < 3; i++) {
-            const labelName = currentEnv.candles[i] === 'שמש' ? 'שמש' : `נר ${currentEnv.candles[i]}`;
-            container.innerHTML += `
-                <div style="display:flex; flex-direction:column; align-items:center;">
-                    <span style="font-size:0.85rem; margin-bottom:4px; color:#d1b899;">${labelName}</span>
-                    <input type="text" maxlength="1" class="code-digit" id="digit${i+1}">
-                </div>
-            `;
-        }
-    }
-
-    function changeEnvelope() {
-        document.getElementById('feedback').style.display = 'none';
-        document.getElementById('kappa-action-btn').style.display = 'none';
-        setupInputs();
-    }
-
-    function validateCode() {
-        if (lockoutTimeRemaining > 0) return;
-
-        const envIndex = document.getElementById('env-select').value;
-        if (!failedAttempts[envIndex]) failedAttempts[envIndex] = 0;
-
-        const d1 = document.getElementById('digit1').value.trim();
-        const d2 = document.getElementById('digit2').value.trim();
-        const d3 = document.getElementById('digit3').value.trim();
-        const userCode = [d1, d2, d3];
-
+    function syncControlsAndFeedback() {
+        const st = envState[activeEnvIndex];
+        const submitBtn = document.getElementById('submit-btn');
         const feedbackBox = document.getElementById('feedback');
         const kappaBtn = document.getElementById('kappa-action-btn');
-        const currentEnv = envelopes[envIndex];
+        const kappaHelpBox = document.getElementById('kappa-help-box');
+        const lockoutDisplay = document.getElementById('lockout-display');
 
-        feedbackBox.style.display = 'block';
-        kappaBtn.style.display = 'none';
+        if (st.solved) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'המעטפה נפתרה בהצלחה';
+        } else if (st.lockoutRemaining > 0) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'בדיקה נעולה זמנית';
+        } else {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'בדוק תשובות למעטפה';
+        }
 
-        const filledCount = userCode.filter(d => d !== "").length;
-        if (filledCount === 0) {
-            feedbackBox.className = 'error-box';
-            feedbackBox.innerHTML = `⚠️ נא להזין לפחות ספרה אחת.`;
+        if (st.feedbackHtml) {
+            feedbackBox.className = `feedback-box is-visible ${st.feedbackType}`;
+            feedbackBox.innerHTML = st.feedbackHtml;
+        } else {
+            feedbackBox.className = 'feedback-box';
+            feedbackBox.innerHTML = '';
+        }
+
+        kappaBtn.classList.toggle('is-visible', st.showKappaBtn && st.lockoutRemaining === 0 && !st.solved);
+        kappaHelpBox.classList.toggle('is-visible', st.showKappaHelp && st.lockoutRemaining === 0 && !st.solved);
+
+        if (st.lockoutRemaining > 0) {
+            const mins = Math.floor(st.lockoutRemaining / 60);
+            const secs = st.lockoutRemaining % 60;
+            lockoutDisplay.textContent = `זמן המתנה לשחרור הנעילה: ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        } else {
+            lockoutDisplay.textContent = '';
+        }
+    }
+
+    function selectEnvelope(idx) {
+        activeEnvIndex = idx;
+        renderTabs();
+        renderActiveEnvelope();
+    }
+
+    function checkSingleQuestion(qIdx) {
+        const env = ENVELOPES[activeEnvIndex];
+        const st = envState[activeEnvIndex];
+        const q = env.questions[qIdx];
+
+        if (st.solved || st.statuses[qIdx] === 'correct' || st.lockoutRemaining > 0) return;
+
+        const el = document.getElementById(`digit-${qIdx}`);
+        const val = el ? el.value.replace(/\D/g, '').slice(0, 1) : '';
+        st.values[qIdx] = val;
+
+        if (val === '') {
+            st.statuses[qIdx] = 'wrong';
+            st.questionMsgs[qIdx] = 'נא להזין ספרה.';
+            renderActiveEnvelope();
             return;
         }
 
-        let incorrectDetails = [];
-        let allCorrect = true;
+        if (val === q.digit) {
+            st.statuses[qIdx] = 'correct';
+            st.questionMsgs[qIdx] = 'תשובה נכונה!';
 
-        for (let i = 0; i < 3; i++) {
-            const targetName = currentEnv.candles[i] === 'שמש' ? 'השמש' : `נר ${currentEnv.candles[i]}`;
-            if (userCode[i] !== "") {
-                if (userCode[i] !== currentEnv.code[i]) {
-                    incorrectDetails.push(`• הערך עבור ${targetName} ("${userCode[i]}") אינו תקין.`);
-                    allCorrect = false;
-                }
-            } else {
-                incorrectDetails.push(`• הערך עבור ${targetName} לא הוזן.`);
-                allCorrect = false;
-            }
-        }
-
-        if (allCorrect) {
-            failedAttempts[envIndex] = 0;
-            feedbackBox.className = 'success-box';
-            feedbackBox.innerHTML = `🎉 כל הכבוד! הקוד של ${currentEnv.name} מדויק והנרות המתאימים נדלקו בהצלחה!`;
-
-            // הדלקת הנרות במנורה
-            for (let i = 0; i < 3; i++) {
-                const candleId = currentEnv.candles[i];
-                document.getElementById(`candle-${candleId}`).classList.add('active');
-            }
-        } else {
-            failedAttempts[envIndex]++;
-            const remainingTries = 10 - failedAttempts[envIndex];
-
-            if (failedAttempts[envIndex] >= 10) {
-                startLockout();
+            const solvedCount = st.statuses.filter((s) => s === 'correct').length;
+            if (solvedCount === 4) {
+                const codeStr = env.questions.map((item) => item.digit).join('');
+                st.solved = true;
+                st.failedAttempts = 0;
+                st.showKappaBtn = false;
+                st.showKappaHelp = false;
+                st.feedbackType = 'success-box';
+                st.feedbackHtml = `כל הכבוד! כל 4 התשובות של ${env.name} נכונות. הקוד שלכם הוא <bdi dir="ltr"><strong>${codeStr}</strong></bdi>.`;
+                renderTabs();
+                renderActiveEnvelope();
                 return;
             }
 
-            feedbackBox.className = 'error-box';
-            let msg = `❌ נמצאו שגיאות בקוד שהוזן:<br>` + incorrectDetails.join('<br>');
-            msg += `<br><br>נותרו לך עוד ${remainingTries} ניסיונות לפני נעילה. מתקשים? קיראו לקאפה לעזרה!`;
-            feedbackBox.innerHTML = msg;
-            kappaBtn.style.display = 'inline-block';
+            st.feedbackType = 'info-box';
+            st.feedbackHtml = `שאלה ${q.num} אומתה בהצלחה (${solvedCount}/4 במעטפה זו).`;
+            renderActiveEnvelope();
+            return;
         }
+
+        st.statuses[qIdx] = 'wrong';
+        st.questionMsgs[qIdx] = `הספרה "${val}" אינה מתאימה. נסו שוב.`;
+        st.failedAttempts += 1;
+
+        if (st.failedAttempts >= MAX_ATTEMPTS) {
+            startLockout(activeEnvIndex);
+            return;
+        }
+
+        const remaining = MAX_ATTEMPTS - st.failedAttempts;
+        st.feedbackType = 'error-box';
+        st.feedbackHtml = `שאלה ${q.num}: הספרה "${val}" אינה מתאימה. נותרו ${remaining} ניסיונות לפני נעילה זמנית. צריכים רמז? אפשר לקרוא לקאפה.`;
+        st.showKappaBtn = true;
+        renderActiveEnvelope();
     }
 
-    function callKappa() {
-        alert("🦙 קאפה האלפקה הבחין בקריאתכם ומגיע מיד לעזרתכם עם סביבון הרמזים (נ-ג-ה-פ)! הרמו את היד והמתינו למורה.");
+    function validateCode() {
+        const env = ENVELOPES[activeEnvIndex];
+        const st = envState[activeEnvIndex];
+
+        if (st.solved || st.lockoutRemaining > 0) return;
+
+        // Read current DOM values
+        env.questions.forEach((_, qIdx) => {
+            if (st.statuses[qIdx] === 'correct') return;
+            const el = document.getElementById(`digit-${qIdx}`);
+            if (el) {
+                st.values[qIdx] = el.value.replace(/\D/g, '').slice(0, 1);
+            }
+        });
+
+        const filledCount = st.values.filter((v) => v !== '').length;
+        if (filledCount === 0) {
+            st.feedbackType = 'error-box';
+            st.feedbackHtml = 'נא להזין לפחות ספרה אחת לפני הבדיקה.';
+            st.showKappaBtn = false;
+            st.showKappaHelp = false;
+            syncControlsAndFeedback();
+            return;
+        }
+
+        const errors = [];
+        let allCorrect = true;
+
+        env.questions.forEach((q, qIdx) => {
+            if (st.statuses[qIdx] === 'correct') {
+                st.questionMsgs[qIdx] = 'תשובה נכונה!';
+                return;
+            }
+            const val = st.values[qIdx];
+            if (val === '') {
+                st.statuses[qIdx] = 'wrong';
+                st.questionMsgs[qIdx] = 'נא להזין ספרה.';
+                errors.push(`שאלה ${q.num}: לא הוזנה ספרה.`);
+                allCorrect = false;
+            } else if (val !== q.digit) {
+                st.statuses[qIdx] = 'wrong';
+                st.questionMsgs[qIdx] = `הספרה "${val}" אינה מתאימה. נסו שוב.`;
+                errors.push(`שאלה ${q.num}: הספרה "${val}" אינה מתאימה.`);
+                allCorrect = false;
+            } else {
+                st.statuses[qIdx] = 'correct';
+                st.questionMsgs[qIdx] = 'תשובה נכונה!';
+            }
+        });
+
+        if (allCorrect) {
+            const codeStr = env.questions.map((q) => q.digit).join('');
+            st.solved = true;
+            st.failedAttempts = 0;
+            st.showKappaBtn = false;
+            st.showKappaHelp = false;
+            st.feedbackType = 'success-box';
+            st.feedbackHtml = `כל הכבוד! כל 4 התשובות של ${env.name} נכונות. הקוד שלכם הוא <bdi dir="ltr"><strong>${codeStr}</strong></bdi>.`;
+            renderTabs();
+            renderActiveEnvelope();
+            return;
+        }
+
+        st.failedAttempts += 1;
+        if (st.failedAttempts >= MAX_ATTEMPTS) {
+            startLockout(activeEnvIndex);
+            return;
+        }
+
+        const remaining = MAX_ATTEMPTS - st.failedAttempts;
+        st.feedbackType = 'error-box';
+        st.feedbackHtml =
+            `נמצאו שגיאות ב-${env.name}:` +
+            `<ul class="feedback-list">${errors.map((err) => `<li>${err}</li>`).join('')}</ul>` +
+            `נותרו ${remaining} ניסיונות לפני נעילה זמנית. צריכים רמז? אפשר לקרוא לקאפה.`;
+        st.showKappaBtn = true;
+        renderActiveEnvelope();
     }
 
-    function startLockout() {
-        lockoutTimeRemaining = 180; // 3 דקות בדיוק (180 שניות)
-        const feedbackBox = document.getElementById('feedback');
-        const lockoutDisplay = document.getElementById('lockout-display');
-        const submitBtn = document.getElementById('submit-btn');
-        
-        submitBtn.disabled = true;
-        feedbackBox.className = 'error-box';
-        feedbackBox.innerHTML = `🔒 הגעת ל-10 ניסיונות שגויים! הבדיקה ננעלה ל-3 דקות.`;
-        document.getElementById('kappa-action-btn').style.display = 'none';
+    function showKappaHelp() {
+        const st = envState[activeEnvIndex];
+        st.showKappaHelp = true;
+        syncControlsAndFeedback();
+    }
 
-        lockoutInterval = setInterval(() => {
-            lockoutTimeRemaining--;
-            let mins = Math.floor(lockoutTimeRemaining / 60);
-            let secs = lockoutTimeRemaining % 60;
-            lockoutDisplay.innerHTML = `⏱️ זמן המתנה לשיחרור הנעילה: ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    function startLockout(envIdx) {
+        const st = envState[envIdx];
+        if (st.lockoutTimer) {
+            clearInterval(st.lockoutTimer);
+        }
+        st.lockoutRemaining = LOCKOUT_SECONDS;
+        st.showKappaBtn = false;
+        st.showKappaHelp = false;
+        st.feedbackType = 'error-box';
+        st.feedbackHtml = 'הגעתם ל-10 ניסיונות שגויים. הבדיקה למעטפה זו ננעלה ל-3 דקות.';
 
-            if (lockoutTimeRemaining <= 0) {
-                clearInterval(lockoutInterval);
-                lockoutDisplay.innerHTML = '';
-                submitBtn.disabled = false;
-                const envIndex = document.getElementById('env-select').value;
-                failedAttempts[envIndex] = 0;
-                feedbackBox.style.display = 'none';
+        if (envIdx === activeEnvIndex) {
+            renderActiveEnvelope();
+        }
+
+        st.lockoutTimer = setInterval(() => {
+            st.lockoutRemaining -= 1;
+            if (st.lockoutRemaining <= 0) {
+                clearInterval(st.lockoutTimer);
+                st.lockoutTimer = null;
+                st.lockoutRemaining = 0;
+                st.failedAttempts = 0;
+                st.feedbackType = '';
+                st.feedbackHtml = '';
+                if (envIdx === activeEnvIndex) {
+                    renderActiveEnvelope();
+                }
+            } else if (envIdx === activeEnvIndex) {
+                syncControlsAndFeedback();
             }
         }, 1000);
     }
 
-    window.onload = initMenorah;
+    renderTabs();
+    renderActiveEnvelope();
 </script>
 
 </body>
